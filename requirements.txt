@@ -1,0 +1,11 @@
+numpy==1.26.4
+torch
+torchvision
+torchaudio
+opencv-python
+pandas
+matplotlib
+scikit-learn
+pillow
+tqdm
+facenet-pytorch
