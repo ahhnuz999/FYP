@@ -1,91 +1,88 @@
-# Deepfake Detection FYP — Starter Pipeline
+# Deepfake Detection FYP
 
-This starter project performs the first practical preprocessing milestone:
+This project contains a preprocessing and dataset-preparation pipeline for authorised real and manipulated videos. It uses OpenCV and MTCNN to extract face crops and metadata. It is not a trained classifier and does not predict whether media is real or fake.
 
-1. Opens a video using OpenCV.
-2. Samples frames at a configurable interval.
-3. Detects faces using MTCNN.
-4. Resizes and saves face crops.
-5. Records frame index, timestamp, bounding box, and detector confidence in `metadata.csv`.
-6. Optionally saves a preview video with face boxes.
+## Existing preprocessing functionality
 
-**This is a preprocessing pipeline, not a trained deepfake classifier.** It does not decide whether a video is real or fake.
+- OpenCV video input and frame sampling.
+- MTCNN face detection with automatic CUDA/CPU selection.
+- Largest-face selection or optional all-face extraction.
+- 224 x 224 (configurable) face crops.
+- Bounding boxes, detection confidence, frame index, timestamp, and CSV metadata.
+- Optional annotated preview video.
 
-## 1. Activate the Python 3.11 environment
-
-From the project folder in PowerShell:
-
-```powershell
-.\.venv311\Scripts\Activate.ps1
-```
-
-If PowerShell says script execution is disabled, run this for the current terminal only:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv311\Scripts\Activate.ps1
-```
-
-## 2. Check the environment
-
-```powershell
-python check_environment.py
-```
-
-## 3. Add a test video
-
-Put a video you are allowed to use in:
+## Folder structure
 
 ```text
-data/input/
+data/input/real/       # permitted, correctly labelled real videos
+data/input/fake/       # permitted, correctly labelled manipulated videos
+data/processed/faces/real/
+data/processed/faces/fake/
+data/processed/metadata.csv
+data/processed/video_summary.csv
+outputs/graphs/
+outputs/reports/
 ```
 
-For example:
+Only MP4, AVI, MOV, and MKV files supported by OpenCV are discovered.
 
-```text
-data/input/sample.mp4
-```
+## Add videos
 
-Use a short video first (around 5–15 seconds). Do not begin with the full DFDC dataset.
+Place authorised real videos in `data/input/real/` and correctly labelled manipulated videos in `data/input/fake/`. Do not assume unknown videos are real or fake. Empty folders are handled as empty datasets.
 
-## 4. Run the pipeline
+## Single-video preprocessing
+
+The original command remains supported:
 
 ```powershell
 python main.py --video data/input/sample.mp4 --output outputs/sample_run --frame-step 10 --save-annotated
 ```
 
-To process every frame:
+Additional options include `--keep-all-faces`, `--image-size`, and `--min-face-size`.
+
+## Labelled batch preprocessing
 
 ```powershell
-python main.py --video data/input/sample.mp4 --output outputs/every_frame --frame-step 1
+python main.py --batch --frame-step 10
 ```
 
-To save every detected face rather than only the largest face per sampled frame:
+Custom folders can be supplied without editing source code:
 
 ```powershell
-python main.py --video data/input/sample.mp4 --output outputs/all_faces --frame-step 10 --keep-all-faces
+python main.py --batch --real-input C:\path\to\real --fake-input C:\path\to\fake --frame-step 10
 ```
 
-## 5. Expected output
+Batch mode writes `data/processed/metadata.csv`, `data/processed/video_summary.csv`, and face crops under `data/processed/faces/real` and `fake`. A video that fails is recorded in the summary.
 
-```text
-outputs/
-  sample_run/
-    metadata.csv
-    annotated_preview.mp4
-    faces/
-      sample_frame_000000_face_00.jpg
-      sample_frame_000010_face_00.jpg
-      ...
+## Dataset analysis
+
+```powershell
+python src/analysis.py --project-root .
 ```
 
-The preview video is optional. The CSV contains the saved face crop path and its source frame information.
+Graphs are written to `outputs/graphs/` and the text report to `outputs/reports/dataset_statistics.txt`.
 
-## 6. Useful notes
+## DataLoader demonstration
 
-- `--frame-step 10` means process every tenth frame, not every tenth second.
-- MTCNN confidence is confidence that a face was detected; it is **not** a real/fake probability.
-- A frame may contain no detectable face. That is normal.
-- Detection can be slower on CPU. The script automatically selects CUDA if PyTorch can access it.
-- Keep the original video and note where it came from. Only use media you have permission to process.
-- Do not claim that this pipeline detects deepfakes. The next milestone is preparing labelled data and training/evaluating a classifier.
+```powershell
+python -m src.dataset --project-root . --metadata data/processed/metadata.csv --batch-size 4
+```
+
+## Tests
+
+```powershell
+python -m pytest tests
+```
+
+The test suite uses temporary files and does not require external datasets or GPU hardware.
+
+## Output metadata
+
+Metadata fields are `video_name`, `label`, `label_id`, `frame_index`, `timestamp_seconds`, `face_index`, `x1`, `y1`, `x2`, `y2`, `confidence`, and `face_image`. Labels come only from the parent input folder. MTCNN confidence is face-detection confidence, not deepfake confidence.
+
+## Limitations
+
+- No classifier, prediction, or training is implemented.
+- Processing quality depends on MTCNN/OpenCV support and the available compute environment.
+- Dataset statistics should not be interpreted until authorised, correctly labelled videos are supplied.
+- Large videos, crops, and generated outputs should remain excluded from GitHub.

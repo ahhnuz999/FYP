@@ -7,3 +7,11 @@ outputs/*
 !outputs/.gitkeep
 data/input/*
 !data/input/.gitkeep
+!data/input/real/
+!data/input/fake/
+data/input/real/*
+data/input/fake/*
+!data/input/real/.gitkeep
+!data/input/fake/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
